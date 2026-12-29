@@ -1,0 +1,535 @@
+{
+  "project": "medical-vqa-lora-rag",
+  "status": "phase_6_complete",
+  "preflight": {
+    "started_local": "2026-12-29T15:04:25+08:00",
+    "os": "Windows x64, build 26300",
+    "disk_before_bytes": {
+      "C": {"used": 195335380992, "free": 19414028288},
+      "D": {"used": 575691268096, "free": 231380897792}
+    },
+    "disk_recheck": {
+      "local_time": "2026-12-29T15:19:56+08:00",
+      "C_free_bytes": 16145264640,
+      "D_free_bytes": 231378415616
+    },
+    "ram_gib_snapshot": {"total": 15.69, "available": 4.34},
+    "gpu": {
+      "name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "driver": "617.71",
+      "driver_model": "WDDM",
+      "compute_capability": "8.9",
+      "nvidia_smi_cuda_umd": "13.4",
+      "nvcc_on_path": false,
+      "memory_mib": 8188,
+      "nvidia_smi_free_mib_first": 5852,
+      "nvidia_smi_free_mib_recheck": 5978,
+      "torch_cuda_build": "12.6",
+      "torch_cuda_available": true,
+      "native_bf16": true,
+      "bf16_matmul_and_sdpa_checked": true
+    },
+    "python": "3.12.3",
+    "installed_versions": {
+      "torch": "2.7.1+cu126", "torchvision": "0.22.1+cu126",
+      "transformers": "4.54.1", "tokenizers": "0.21.4",
+      "huggingface-hub": "0.34.3", "safetensors": "0.5.3",
+      "datasets": "4.0.0", "pyarrow": "16.1.0", "Pillow": "10.4.0",
+      "numpy": "1.26.4", "pandas": "2.2.2", "matplotlib": "3.9.2"
+    },
+    "planned_additions_only": {
+      "accelerate": "1.9.0", "peft": "0.16.0", "trl": "0.20.0", "rank-bm25": "0.2.2"
+    },
+    "cache_check": "No matching model or dataset in the inspected user Hub cache. Existing caches remain outside project cleanup.",
+    "metadata_only": {
+      "model_safetensors_bytes": 1015025832,
+      "dataset_parquet_bytes": 34496718,
+      "dataset_card_train_rows": 1793,
+      "dataset_card_test_rows": 451,
+      "dataset_card_images": 314
+    },
+    "architecture_check": {
+      "method": "Official config on torch meta device, no weights. Synthetic RGB input to image processor only.",
+      "class": "Idefics3ForConditionalGeneration",
+      "base_parameters": 507482304,
+      "language_projections": 128,
+      "vision_projections_with_matching_suffixes": 36,
+      "expected_rank8_adapter_parameters": 1638400,
+      "image_tokens_per_single_tile": 64
+    }
+  },
+  "plan": {
+    "temporary_peak_gib_estimate_with_reuse": [2, 4],
+    "venv": "temp/venv",
+    "reuse_system_site_packages": true,
+    "process_env_relative_paths": {
+      "HF_HOME": "temp/hf", "HF_HUB_CACHE": "temp/hf/hub",
+      "HF_DATASETS_CACHE": "temp/hf/ds", "HF_XET_CACHE": "temp/hf/xet",
+      "TORCH_HOME": "temp/torch", "PIP_CACHE_DIR": "temp/pip",
+      "MPLCONFIGDIR": "temp/mpl", "CUDA_CACHE_PATH": "temp/cuda",
+      "TEMP": "temp/tmp", "TMP": "temp/tmp"
+    },
+    "process_env_flags": {
+      "USE_TF": "0", "USE_FLAX": "0", "PYTHONNOUSERSITE": "1",
+      "HF_HUB_DISABLE_TELEMETRY": "1", "PYTHONDONTWRITEBYTECODE": "1",
+      "HF_HUB_DISABLE_XET": "1", "HF_HUB_DISABLE_IMPLICIT_TOKEN": "1"
+    },
+    "seed": 42,
+    "dataset": {
+      "id": "flaviagiammarino/vqa-rad",
+      "revision": "bcf91e7654fb9d51c8ab6a5b82cacf3fafd2fae9",
+      "source_files": {
+        "train": {
+          "path": "data/train-00000-of-00001-eb8844602202be60.parquet",
+          "sha256": "b07c3441467b99060e5ec412ddd05be06f86f01f23bfa3debfbbcab47874a06e"
+        },
+        "test": {
+          "path": "data/test-00000-of-00001-e5bc3d208bb4deeb.parquet",
+          "sha256": "eb520bdab1116dd4f420120da19049d2315389fa126d031f65ec42e153264ea7"
+        }
+      },
+      "sample_id": "vqarad-{source_split}-{zero-based source_index padded to 4 digits}",
+      "image_id": "SHA-256 of big-endian uint32 width and height followed by EXIF-oriented RGB bytes before resizing",
+      "text_cleaning": "Strip and collapse whitespace, preserve case, punctuation and wording",
+      "image_split_fractions": {"train": 0.7, "validation": 0.1, "test": 0.2},
+      "split_method": "Sort unique image IDs, shuffle with NumPy default_rng(seed), round train and validation counts separately, use remainder for test",
+      "train_sampling": "Continue the same generator. Draw binary then non-binary without replacement from train, rounding the binary quota to nearest. Draw smoke from the selected training rows with the same rule.",
+      "smoke_examples": 20,
+      "train_examples": 800
+    },
+    "model": {
+      "id": "HuggingFaceTB/SmolVLM-500M-Instruct",
+      "revision": "753c1752602b5e739af7a7fa6947a635051897a3",
+      "dtype": "bfloat16", "attention": "sdpa", "quantization": null,
+      "image_preprocessing": "RGB, preserve aspect ratio and pad to a 512 px square, no image splitting"
+    },
+    "training": {
+      "method": "LoRA", "r": 8, "alpha": 16, "dropout": 0.05, "bias": "none",
+      "target_modules_regex": "model\\.text_model\\.layers\\.\\d+\\.self_attn\\.[qkvo]_proj",
+      "trainable": "language attention LoRA adapters only",
+      "labels": "reference answer tokens only, ignore_index=-100",
+      "epochs": 2, "train_batch_size": 1, "eval_batch_size": 1,
+      "gradient_accumulation_steps": 8, "learning_rate": 0.0001,
+      "gradient_checkpointing": true, "use_reentrant": false,
+      "max_length": null, "packing": false, "dataloader_num_workers": 0,
+      "eval_strategy": "epoch", "save_strategy": "no", "save_final_adapter_only": true,
+      "fresh_adapter_after_smoke": true
+    },
+    "rag": {
+      "source": "OpenStax Anatomy and Physiology 2e",
+      "source_repository": "https://github.com/openstax/osbooks-anatomy-physiology",
+      "source_revision": "97c439eee32b58f83e4461966c77e03e8a679c7e",
+      "source_license": "CC BY 4.0 for the pinned 2022 text only",
+      "target_passages": 200, "approximate_words_per_passage": 100,
+      "query": "question only", "retriever": "rank_bm25.BM25Okapi",
+      "device": "cpu", "tokenization": "lowercase [a-z]+ on both sides",
+      "k1": 1.5, "b": 0.75, "epsilon": 0.25, "top_k": 3,
+      "max_context_tokens": 512, "empty_retrieval": "use base prompt"
+    },
+    "evaluation": {
+      "arms": ["Baseline", "LoRA", "LoRA + RAG"],
+      "do_sample": false, "max_new_tokens": 32,
+      "normalization": "lowercase, replace punctuation with spaces, collapse whitespace",
+      "binary": "normalized reference in {yes, no}, exact-match accuracy",
+      "non_binary": "mean per-example word multiset F1. Empty prediction against non-empty reference scores zero.",
+      "exclude_empty_references": true
+    }
+  },
+  "phase_1": {
+    "started_local": "2026-12-29T18:11:00+08:00",
+    "C_free_before_bytes": 19018108928,
+    "storage_snapshot_local": "2026-12-29T18:20:01+08:00",
+    "C_free_bytes": 18893680640,
+    "temp_file_bytes": 180590131,
+    "environment": {
+      "python": "3.12.3", "pip": "24.0",
+      "shared_packages": "Versions verified against preflight.installed_versions",
+      "installed_in_project": {
+        "accelerate": "1.9.0", "peft": "0.16.0", "trl": "0.20.0", "rank-bm25": "0.2.2"
+      },
+      "all_requirements_match": true,
+      "joint_import_passed": true,
+      "cache_note": "No Windows symlink support. Hub cached the two files as regular files in temp/hf.",
+      "setup": "The python command for venv creation refers to the verified Python 3.12.3 interpreter. The process used the cache paths and flags under plan. The two Parquet files were prefetched using hf_hub_download with the same filenames and revision used in 01_data_preparation.py."
+    },
+    "source_audit": {
+      "fields": ["image", "question", "answer"],
+      "qa_pairs": 2244, "unique_images": 314,
+      "missing_images": 0, "invalid_images": 0, "missing_questions": 0, "missing_answers": 0,
+      "questions_with_whitespace_changes": 6, "answers_with_whitespace_changes": 5,
+      "duplicate_image_question_answer_rows": 0, "image_question_groups_with_conflicting_answers": 0,
+      "repeated_qa_text_groups_across_images": 99, "additional_rows_in_these_groups_retained": 158,
+      "excluded_rows": 0,
+      "original_train_test_shared_images": 202,
+      "original_train_rows_on_shared_images": 1059, "original_test_rows_on_shared_images": 446
+    },
+    "verification": {
+      "pairwise_shared_images": {"train_validation": 0, "train_test": 0, "validation_test": 0},
+      "rechecked_against_raw_parquet_rows": 2244,
+      "sample_id_unique": true, "train_sample_in_training_only": true, "smoke_subset_of_train_sample": true,
+      "offline_rerun_byte_identical": true,
+      "sha256": {
+        "data_summary.csv": "04dff30b326f6b3c6badfaf78344a2334e54ce9fcdb55510a91f8181c4978378",
+        "split_manifest.csv": "830097fd7d9923168b7a15866ef851e83f29a7eb3dd243b2167257259df43a7a"
+      }
+    }
+  },
+  "phase_2": {
+    "started_local": "2026-12-29T18:22:44+08:00",
+    "C_free_before_bytes": 18870771712,
+    "nvidia_smi_free_mib_before": 5570,
+    "model_weights_sha256": "d05b567eeaf534e83d375551f068ed57b5f52d37c657197f644af5ef9db091a2",
+    "model_weights_bytes": 1015025832,
+    "model_snapshot_bytes": 1018616777,
+    "download": "hf_hub_download with the pinned model revision and token=False. Only model.safetensors and nine JSON files were cached. Inference and training ran offline.",
+    "processor": "Idefics3Processor with GPT2TokenizerFast (use_fast=True), official chat template, add_special_tokens=False, right padding, black letterbox, 64 image tokens.",
+    "base_prompt": "Answer the medical question based on the image.\nProvide a short and direct answer.\n\nQuestion: {question}",
+    "training_subset": "selected_smoke rows in split_manifest.csv. Used all 20 rows on 19 distinct images for two epochs. No project test samples.",
+    "optimizer": "adamw_torch",
+    "scheduler": "linear",
+    "warmup_steps": 0,
+    "base_dtype": "bfloat16",
+    "adapter_weights_dtype": "float32",
+    "target_projection_count": 128,
+    "loss": "Transformers ForCausalLMLoss with answer-only labels (-100 elsewhere). Step losses are Trainer logs rounded to four decimals.",
+    "mask_audit": "All 20 answer spans decoded to the supplied cleaned references. Checked image tokens and padding together in one padded CPU batch. Training batch size remained 1.",
+    "training_time_note": "Wall time of trainer.train() including both validation passes, excluding loading, inference, adapter save and reload.",
+    "cuda_memory_note": "Per-stage peak PyTorch CUDA allocation and reservation in MiB. These counters exclude other applications and non-PyTorch allocations.",
+    "smoke": {
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "mask_check": {
+        "samples": 20,
+        "supervised_tokens": 40,
+        "image_tokens": 1280,
+        "padding_tokens": 218
+      },
+      "base_parameters": 507482304,
+      "load_and_inference": {
+        "seconds": 4.635,
+        "peak_allocated_mib": 1022.18,
+        "peak_reserved_mib": 1056
+      },
+      "example": {
+        "sample_id": "vqarad-train-0100",
+        "base_prediction": "Yes, you can see kidneys in this image.",
+        "lora_prediction": "Yes, you can see kidneys in this image.",
+        "reloaded_prediction": "Yes, you can see kidneys in this image."
+      },
+      "parameters": {
+        "total": 509120704,
+        "trainable": 1638400,
+        "percent": 0.3218097372838328
+      },
+      "train_including_validation": {
+        "seconds": 89.63,
+        "peak_allocated_mib": 1144.63,
+        "peak_reserved_mib": 1292
+      },
+      "steps": 6,
+      "mean_train_loss": 3.1474605600039163,
+      "step_losses": [
+        3.7213,
+        1.9053,
+        4.7466,
+        3.4322,
+        2.3056,
+        2.7738
+      ],
+      "gradient_norms": [
+        5.893404960632324,
+        5.618451118469238,
+        9.145162582397461,
+        7.252630710601807,
+        7.095481872558594,
+        4.696232318878174
+      ],
+      "changed_adapter_tensors": 256,
+      "validation_examples_per_epoch": 215,
+      "validation_losses": [
+        4.1954193115234375,
+        4.000542640686035
+      ],
+      "gradient_checkpointing": true,
+      "reload_and_inference": {
+        "seconds": 2.15,
+        "peak_allocated_mib": 1037.77,
+        "peak_reserved_mib": 1062
+      },
+      "matching_reloaded_tensors": 256
+    },
+    "adapter_file": "temp/smoke/adapter/adapter_model.safetensors",
+    "adapter_bytes": 6589824,
+    "adapter_sha256": "5300ef069e7732ef5da23984ee22048f20ba0119ab7aa659d480f0af053ffad7",
+    "adapter_check": "Only LoRA A and B matrices on the 32 text layers. All tensors were finite. Reload on a fresh base model reproduced all adapter weights exactly and the same answer.",
+    "storage_snapshot_local": "2026-12-29T18:33:40+08:00",
+    "C_free_bytes": 12220669952,
+    "temp_file_bytes": 1205804406,
+    "formal_training_started": false,
+    "samples_per_update_each_epoch": [
+      8,
+      8,
+      4
+    ]
+  },
+  "phase_3": {
+    "started_local": "2026-12-29T18:40:02+08:00",
+    "C_free_before_phase_bytes": 12253413376,
+    "nvidia_smi_free_mib_before_phase": 5639,
+    "run": "Single formal fit, offline, seed 42. Fresh base at plan.model.revision and new PEFT adapter. No resume and no smoke weights loaded. Final epoch saved without checkpoint selection.",
+    "selection": "selected_train in split_manifest.csv. All rows with split=validation monitored after each epoch. No project test examples used.",
+    "mask_check_before_training": {
+      "train": {
+        "pairs": 800,
+        "answers_verified": 800,
+        "supervised_tokens": 1724,
+        "image_tokens": 51200
+      },
+      "validation": {
+        "pairs": 215,
+        "answers_verified": 215,
+        "supervised_tokens": 481,
+        "image_tokens": 13760
+      }
+    },
+    "optimizer": "adamw_torch",
+    "adam_betas": [
+      0.9,
+      0.999
+    ],
+    "adam_epsilon": 1e-8,
+    "weight_decay": 0,
+    "max_grad_norm": 1,
+    "scheduler": "linear",
+    "warmup_steps": 0,
+    "base_dtype": "bfloat16",
+    "adapter_weights_dtype": "float32",
+    "formal": {
+      "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "train_examples": 800,
+      "train_images": 217,
+      "base_parameters": 507482304,
+      "parameters": {
+        "total": 509120704,
+        "trainable": 1638400,
+        "percent": 0.3218097372838328
+      },
+      "zero_initialized_b_matrices": 128,
+      "train_including_validation": {
+        "seconds": 929.746,
+        "peak_allocated_mib": 1158.01,
+        "peak_reserved_mib": 1388
+      },
+      "steps": 200,
+      "mean_train_loss": 1.5737659975886344,
+      "changed_adapter_tensors": 256,
+      "validation_examples_per_epoch": 215,
+      "validation_losses": [
+        1.0569199323654175,
+        1.0271369218826294
+      ],
+      "gradient_checkpointing": true,
+      "epoch_train_loss": [
+        1.778357,
+        1.369169
+      ],
+      "validation_seconds": [
+        36.9723,
+        37.2399
+      ],
+      "validation_steps": [
+        100,
+        200
+      ],
+      "gradient_norm_range": [
+        1.0600404739379883,
+        21.168615341186523
+      ],
+      "matching_reloaded_tensors": 256
+    },
+    "measurement_notes": "Wall time includes both full validation passes, excluding loading and saving. Peak memory uses PyTorch CUDA allocator statistics for this process. Per-epoch training means use rounded step logs. Overall training loss comes from Trainer.",
+    "log_file": "results/training_loss.csv",
+    "chart_file": "results/training_loss.png",
+    "chart_window_steps": 10,
+    "log_check": "200 update rows matched stdout. Non-padding input tokens per training epoch: 87000. Validation loss measured at updates 100 and 200 only.",
+    "adapter_file": "temp/formal/adapter/adapter_model.safetensors",
+    "adapter_bytes": 6589824,
+    "adapter_check": "256 finite, updated LoRA A/B tensors on 128 language attention projections. All 256 matched on reload. Smoke adapter hash unchanged.",
+    "sha256": {
+      "training_loss.csv": "b2b643af5886a91fc552b81fad008257f93b63715aa6eb27b04243ac13f7fd29",
+      "training_loss.png": "b132c7cd31c148cbc536d61e7a20b0bded98c65611c466d3684b1f4d4402f220",
+      "adapter_model.safetensors": "95634c07c365abb5c20f67c2623bd7d6920092a66bf61f3b0cd99b0670995925"
+    },
+    "storage_snapshot_local": "2026-12-29T18:56:18+08:00",
+    "C_free_bytes": 12220309504,
+    "temp_file_bytes": 1212521583
+  },
+  "phase_4": {
+    "frozen_before_test": true,
+    "test_examples_used": 0,
+    "source": "OpenStax Anatomy and Physiology 2e. Use the pinned 2022-11-09 revision and license in plan.rag. Credits in references.md.",
+    "construction": "Reviewed 34 cached CNXML modules from the official repository. Selected passages from 30 without using VQA-RAD questions, answers, images or case reports.",
+    "source_cache": "temp/openstax/{source_revision}/m{number}.cnxml",
+    "source_selection": "04_rag.py SELECTION, SENTENCES and anatomical term lists. See source_url and source_ids per record.",
+    "knowledge_base": "knowledge_base.json",
+    "knowledge_base_sha256": "c6863b5b6fb1e33611753b7b5013c3b663fbc2f691e5d8c569f569d9d8989322",
+    "rag_script_sha256": "a76e5847cd504191ac0db41257d0026529cd40b0f6a709422b0915dfcb6ec072",
+    "hash_format": "UTF-8 with LF line endings",
+    "corpus": {
+      "bytes": 242449, "modules": 30, "paragraphs": 214, "list_items": 13,
+      "passages": 200, "distinct_tokenized_passages": 200, "indexed_terms": 2744,
+      "whitespace_words": 20137, "mean_words": 100.685, "median_words": 102.5,
+      "min_words": 47, "max_words": 152, "min_tokens": 61, "max_tokens": 212
+    },
+    "retrieval": {
+      "parameters": "plan.rag with rank-bm25 0.2.2",
+      "indexed_field": "text",
+      "preprocessing": "Same lowercase [a-z]+ tokenizer for passage and question. Remove the 81 function words and generic terms in 04_rag.py STOP_WORDS.",
+      "ranking": "Positive BM25 score, descending score then ascending document_id. Keep a prefix of up to 3 complete passages.",
+      "context": "Join text with two newlines. Count separators within 512 tokens using the pinned SmolVLM fast tokenizer without special tokens. Stop before overflow.",
+      "logged_fields": ["document_id", "title", "text", "source_url", "score"],
+      "base_prompt": "phase_2.base_prompt",
+      "rag_prompt": "Answer the medical question based on the image.\nUse the following medical knowledge only if it is relevant.\nDo not let unrelated knowledge override the image.\nProvide a short and direct answer.\n\nMedical knowledge:\n{retrieved_context}\n\nQuestion: {question}"
+    },
+    "checks": {
+      "scope": "Engineering checks only, with independent prompts and no model generation or scoring.",
+      "source_audit": "All excerpt words occurred in source order at the recorded XML IDs. No source paragraph or list item was reused.",
+      "standalone_queries": [
+        {"question": "How does computed tomography (CT) form a slice?", "first": "m45991-p005", "hits": 2, "context_tokens": 310},
+        {"question": "Where is the renal hilum?", "first": "m46429-p005", "hits": 3, "context_tokens": 346},
+        {"question": "Which layers form the pleura of the lungs?", "first": "m46551-p007", "hits": 3, "context_tokens": 481},
+        {"question": "What is the sagittal plane?", "first": "m45990-fs-id2025531-1", "hits": 3, "context_tokens": 370},
+        {"question": "What is magnetic resonance imaging (MRI)?", "first": "m45991-p008", "hits": 3, "context_tokens": 444},
+        {"question": "Where is the thoracic aorta?", "first": "m46646-p009", "hits": 3, "context_tokens": 443},
+        {"question": "Which bones form the temporomandibular joint?", "first": "m46355-p034", "hits": 3, "context_tokens": 354}
+      ],
+      "empty_hits_base_prompt": ["", "What is shown in this image?", "zzqvxxw", "1234 ???"],
+      "repeat_and_uppercase_order_stable": true,
+      "simulated_equal_scores": "The three longest passages used 614 tokens. Kept the first two in document ID order at 412 tokens.",
+      "processor": "Verified official template and image encoding with a blank 512 x 512 image for both an augmented and a fallback prompt.",
+      "phase_3_hashes_verified": true
+    }
+  },
+  "phase_5": {
+    "protocol": {
+      "pretest_plan_sha256": "26c707c2fe949f42bc960e211bcd7ca9875c92880e57ad4e83cc81b469da85c9",
+      "plan_hash_input": "json.dumps(config['plan'], sort_keys=True).encode()",
+      "selection": "All split=test rows, identified by source_split and source_index. No QA selection by question type or model output.",
+      "expected_counts": {"images": 63, "pairs": 452, "binary": 238, "non_binary": 214},
+      "adapter": "temp/formal/adapter loaded once after Baseline, frozen and shared by LoRA and LoRA + RAG.",
+      "batch_size": 16,
+      "batching": "Same batches across arms, in manifest order within context and no-context groups. Left padding for generation. Return results in original manifest order.",
+      "generation": "BF16 without quantization, 512 px single tile, greedy decoding per plan.evaluation. Decode only new tokens, skip special tokens and trim surrounding whitespace.",
+      "num_beams": 1, "use_cache": true,
+      "normalization": "01_data_preparation.normalize_answer for references and predictions. Lowercase, replace runs matching [\\W_]+ with one space, strip. Preserve articles, numbers and all remaining words.",
+      "binary": "Reference exactly yes or no after normalization. Score 1 for a complete normalized match, 0 otherwise. No first-word extraction.",
+      "non_binary": "Per-pair F1 = 2 * multiset intersection size / (prediction token count + reference token count). Split normalized strings on whitespace. Average over non-binary pairs.",
+      "empty": "An empty normalized prediction scores zero against any valid reference. Exclude empty normalized references.",
+      "deltas": "Signed absolute differences in [0,1] metric units, current minus previous arm. No relative changes.",
+      "preflight": "Checked input hashes and image disjointness. Compared 16 placeholder images with mixed prompt lengths under single and batched encoding. Identical unpadded IDs and pixel tensors. One unscored generation check with the formal adapter."
+    },
+    "started_local": "2026-12-29T19:20:19+08:00",
+    "finished_local": "2026-12-29T19:23:21+08:00",
+    "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "test_images": 63,
+    "test_pairs": 452,
+    "batches_per_arm": 29,
+    "predictions": 1356,
+    "excluded_references": 0,
+    "empty_normalized_predictions": 0,
+    "timing": "Each arm includes batch image preparation, text encoding, generation and decoding. Loading, CPU retrieval and scoring are outside these timers. GPU values are PyTorch peaks in MiB.",
+    "inference": {
+      "Baseline": {"seconds": 42.695, "peak_allocated_mib": 1400.49, "peak_reserved_mib": 1656.0},
+      "LoRA": {"seconds": 50.026, "peak_allocated_mib": 1406.74, "peak_reserved_mib": 1642.0},
+      "LoRA + RAG": {"seconds": 80.093, "peak_allocated_mib": 1701.81, "peak_reserved_mib": 2010.0}
+    },
+    "retrieval": {
+      "questions_by_passage_count": {"0": 58, "1": 16, "2": 18, "3": 360},
+      "questions_with_context": 394,
+      "mean_context_tokens_when_nonempty": 363.44162436548226,
+      "max_context_tokens": 511,
+      "fallback_outputs_identical_to_lora": 58,
+      "retrieval_log": "results/predictions.csv column rag_hits contains the ordered JSON array of full passages and scores per question."
+    },
+    "results": "results/evaluation_results.csv. Both metrics use fractions and each delta is the signed change from the preceding row.",
+    "paired_score_changes": {
+      "LoRA vs Baseline": {
+        "binary": {"higher": 57, "unchanged": 174, "lower": 7},
+        "non_binary": {"higher": 35, "unchanged": 129, "lower": 50}
+      },
+      "LoRA + RAG vs LoRA": {
+        "binary": {"higher": 12, "unchanged": 174, "lower": 52},
+        "non_binary": {"higher": 15, "unchanged": 136, "lower": 63}
+      }
+    },
+    "format_check": "66 Baseline, 10 LoRA and 40 LoRA + RAG binary outputs were neither a standalone yes nor a standalone no after normalization. Of 57 newly correct LoRA binary outputs, 46 followed longer Baseline answers. All exact-match scores remain unchanged.",
+    "verification": {
+      "scoring_cases_passed_before_test": 15,
+      "pairs_matched_to_original_source_rows": 452,
+      "scores_independently_recomputed": 1356,
+      "retrieval_lists_reconstructed": 452,
+      "all_counts_metrics_and_deltas_verified": true,
+      "adapter_and_knowledge_base_hashes_unchanged": true,
+      "sha256": {
+        "02_finetune.py": "60ec2e6ce68bbe5d602b00944b34d9198dab8f22632361f6de213a8ecd2c5f4f",
+        "03_evaluation.py": "f82a487886d93cb20e97839408ff1404f2789a2bea165738b568ee8877c4a137",
+        "predictions.csv": "26ae9261408d95dbd5fe905358b7deef5957eda6f08c002ed9c1a1cd989809e0",
+        "evaluation_results.csv": "22f42eb18a287b069ef977074a2e6c5997ab702157468f4bdb47c8a8bf5241c0"
+      }
+    },
+    "storage_snapshot_local": "2026-12-29T19:24:02+08:00",
+    "C_free_bytes": 16750960640,
+    "temp_file_bytes": 1214025815
+  },
+  "phase_6": {
+    "report": "README.md",
+    "implementation_notes": "references.md",
+    "case_ids": ["vqarad-train-0128", "vqarad-train-0856", "vqarad-test-0086", "vqarad-train-0151", "vqarad-train-0780"],
+    "case_selection": "Five distinct test images. Cases illustrate a formatting change, a binary reversal, recovery with retrieval, a lexical mismatch and a laterality error.",
+    "format_observation": "42 of the 57 binary gains with LoRA had a longer Baseline output starting with the normalized reference word. Descriptive inspection only, no rescoring of the opening word.",
+    "changes_since_evaluation": "Added the comparison plot and postponed Hugging Face data imports for CSV-only verification. Normalized manifest line endings for Windows. Future formal fits record their own adapter checksum after reload verification. Phase 5 hashes refer to the inference-time scripts.",
+    "checks": {
+      "original_plan_unchanged": true,
+      "prediction_scores_rechecked": 1356,
+      "retrieval_lists_rechecked": 452,
+      "test_case_rows_verified": 5,
+      "figures_rebuilt_byte_identical": true,
+      "local_links_valid": true,
+      "all_pinned_dependencies_match": true,
+      "reproduction_scope": "Executed the saved-result commands in the existing project environment. Parsed the clean setup and full-run PowerShell commands. Tested the alternate adapter check with in-memory fixtures. No new fit, inference run or clean installation in Phase 6."
+    },
+    "hash_scope": "Local file bytes at report completion. Excludes this configuration, Git metadata and temp/.",
+    "sha256": {
+      ".gitignore": "03dc331c5484d983c545e6ed2a8ac85f05a9b4395389af05777ded8f6d78ccca",
+      "01_data_preparation.py": "bb5cf7fa380bd052ef93aba0d7e0c781c211878215863ff1ba26c06f19675074",
+      "02_finetune.py": "7f5f613d17b36a1311c562eb42715117dbb5fbffbaaf0bf666726cad8f32ee79",
+      "03_evaluation.py": "1cd69b51a574be9b27461ade655314d2ef0b1e916feec28968253d477625b853",
+      "04_rag.py": "a76e5847cd504191ac0db41257d0026529cd40b0f6a709422b0915dfcb6ec072",
+      "README.md": "331887ecfb62308e91e30a54361898bdf7f99a3c1967e208bcd22d2366715fc9",
+      "knowledge_base.json": "c6863b5b6fb1e33611753b7b5013c3b663fbc2f691e5d8c569f569d9d8989322",
+      "references.md": "c914f6a96dc9b2b27b7d75eb381d8adb7b3d19990b330aebfdd2517e452e25b9",
+      "requirements.txt": "368e3285e317fcbe51bc35434736bc7ed555c8b41106974df098ba80c6dcab8f",
+      "results/data_summary.csv": "04dff30b326f6b3c6badfaf78344a2334e54ce9fcdb55510a91f8181c4978378",
+      "results/evaluation_results.csv": "22f42eb18a287b069ef977074a2e6c5997ab702157468f4bdb47c8a8bf5241c0",
+      "results/performance_comparison.png": "c335f4afc6dffd0d49391ee87f42b013a960162b80fb3ddc3df79ddb087a023c",
+      "results/predictions.csv": "26ae9261408d95dbd5fe905358b7deef5957eda6f08c002ed9c1a1cd989809e0",
+      "results/split_manifest.csv": "830097fd7d9923168b7a15866ef851e83f29a7eb3dd243b2167257259df43a7a",
+      "results/training_loss.csv": "b2b643af5886a91fc552b81fad008257f93b63715aa6eb27b04243ac13f7fd29",
+      "results/training_loss.png": "b132c7cd31c148cbc536d61e7a20b0bded98c65611c466d3684b1f4d4402f220"
+    }
+  },
+  "experiment_commands_run": [
+    "python -B -m venv --system-site-packages .\\temp\\venv",
+    ".\\temp\\venv\\Scripts\\python.exe -m pip --require-virtualenv install --no-deps --only-binary=:all: --retries 1 --timeout 12 --index-url https://pypi.org/simple accelerate==1.9.0 peft==0.16.0 trl==0.20.0 rank-bm25==0.2.2",
+    ".\\temp\\venv\\Scripts\\python.exe -B -s -u .\\01_data_preparation.py",
+    "$env:HF_HUB_OFFLINE='1'; $env:HF_DATASETS_OFFLINE='1'; $env:PYTHONHASHSEED='20'; .\\temp\\venv\\Scripts\\python.exe -B -s -u .\\01_data_preparation.py",
+    "$env:PYTHONIOENCODING='utf-8'; $env:HF_HUB_OFFLINE='1'; $env:HF_DATASETS_OFFLINE='1'; .\\temp\\venv\\Scripts\\python.exe -B -s -u .\\02_finetune.py --smoke",
+    "$env:PYTHONIOENCODING='utf-8'; $env:HF_HUB_OFFLINE='1'; $env:HF_DATASETS_OFFLINE='1'; .\\temp\\venv\\Scripts\\python.exe -B -s -u .\\02_finetune.py --formal",
+    "$env:PYTHONIOENCODING='utf-8'; $env:HF_HUB_OFFLINE='1'; $env:HF_DATASETS_OFFLINE='1'; .\\temp\\venv\\Scripts\\python.exe -B -s -u .\\03_evaluation.py --plot-loss",
+    ".\\temp\\venv\\Scripts\\python.exe -B -s -u .\\04_rag.py --build",
+    "$env:PYTHONIOENCODING='utf-8'; $env:HF_HUB_OFFLINE='1'; $env:HF_DATASETS_OFFLINE='1'; .\\temp\\venv\\Scripts\\python.exe -B -s -u .\\04_rag.py --query \"How does computed tomography (CT) form a slice?\"",
+    "$env:PYTHONIOENCODING='utf-8'; $env:HF_HUB_OFFLINE='1'; $env:HF_DATASETS_OFFLINE='1'; .\\temp\\venv\\Scripts\\python.exe -B -s -u .\\03_evaluation.py --evaluate",
+    "$env:PYTHONIOENCODING='utf-8'; $env:HF_HUB_OFFLINE='1'; $env:HF_DATASETS_OFFLINE='1'; .\\temp\\venv\\Scripts\\python.exe -B -s -u .\\03_evaluation.py --verify-scores",
+    ".\\temp\\venv\\Scripts\\python.exe -B -s -u .\\03_evaluation.py --plot-loss",
+    ".\\temp\\venv\\Scripts\\python.exe -B -s -u .\\03_evaluation.py --plot-performance"
+  ]
+}

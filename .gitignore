@@ -1,0 +1,24 @@
+# Local-only inputs, environments, caches, weights and trainer output
+/temp/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.cache/
+.pytest_cache/
+.env
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.bin
+*.onnx
+checkpoint-*/
+runs/
+wandb/
+*.arrow
+*.parquet
+*.dcm
+*.nii
+*.nii.gz

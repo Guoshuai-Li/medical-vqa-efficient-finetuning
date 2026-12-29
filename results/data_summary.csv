@@ -1,0 +1,9 @@
+subset,images,qa_pairs,binary,non_binary,binary_pct
+all,314,2244,1191,1053,53.07
+original_train,313,1793,940,853,52.43
+original_test,203,451,251,200,55.65
+train,220,1577,829,748,52.57
+validation,31,215,124,91,57.67
+test,63,452,238,214,52.65
+selected_train,217,800,421,379,52.62
+selected_smoke,19,20,11,9,55.0
